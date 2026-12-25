@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>وظائف العراق</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b6b4f">
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#f4f6f5;color:#17211d}
+header{background:#0b6b4f;color:#fff;padding:16px;position:sticky;top:0}
+h1{margin:0 0 10px;font-size:22px}input,select{font-size:16px;padding:10px;border:0;border-radius:8px;width:100%;box-sizing:border-box;margin-top:6px}
+main{padding:12px;max-width:720px;margin:auto}
+article{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px #0001}
+article h2{font-size:17px;margin:0 0 6px}article p{margin:4px 0;color:#566}
+a{display:inline-block;margin-top:8px;background:#0b6b4f;color:#fff;padding:8px 16px;border-radius:8px;text-decoration:none}
+</style></head><body>
+<header><h1>وظائف العراق</h1><input id="q" placeholder="ابحث: محاسب، مهندس، سائق..."><select id="city"><option value="">كل المدن</option></select></header>
+<main><p id="info">جاري التحميل...</p><div id="list"></div></main>
+<script>
+let jobs=[];const $=id=>document.getElementById(id);
+function el(t,x){const e=document.createElement(t);e.textContent=x;return e}
+function render(){const q=$('q').value.trim().toLowerCase(),c=$('city').value;
+const r=jobs.filter(j=>(!c||j.city===c)&&(j.title+' '+j.company).toLowerCase().includes(q));
+$('info').textContent=r.length?r.length+' وظيفة':'ماكو وظائف مطابقة حالياً';$('list').replaceChildren(...r.map(j=>{
+const a=document.createElement('article');a.append(el('h2',j.title),el('p',j.company+' • '+j.city),el('p','النشر: '+j.date+(j.closing?' • آخر موعد: '+j.closing:'')+' • المصدر: '+j.source));
+if(/^https:\/\//.test(j.url)){const l=el('a','التفاصيل والتقديم');l.href=j.url;l.target='_blank';l.rel='noopener';a.append(l)}return a}))}
+fetch('jobs.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{jobs=d.jobs;[...new Set(jobs.map(j=>j.city))].sort().forEach(c=>$('city').append(el('option',c)));render()}).catch(()=>$('info').textContent='تعذر تحميل الوظائف');
+$('q').oninput=render;$('city').onchange=render;
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
