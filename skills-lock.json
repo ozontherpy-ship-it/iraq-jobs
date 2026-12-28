@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "claude-shorts": {
+      "commit": "4272a2ccdeb009b7f9d1c59ac35bfc1d2dc1ddfd",
+      "computedHash": "c60128cc94c86da9bb2eef95c8c5125fa02725a10d095d31d6650e4976425822",
+      "skillPath": "SKILL.md",
+      "source": "Ansub/claude-shorts",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
