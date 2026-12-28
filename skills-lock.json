@@ -6,6 +6,13 @@
       "skillPath": "SKILL.md",
       "source": "Ansub/claude-shorts",
       "sourceType": "github"
+    },
+    "motion-director": {
+      "commit": "3091ff13827514cc157466982ecc6e31fc9c1aa0",
+      "computedHash": "9046751d2d8fb966d5879f412a050f8f36709ca3ef3d6e322f53696d0a9bcd34",
+      "skillPath": "skills/motion-director/SKILL.md",
+      "source": "hideewsj-maker/motion-skills",
+      "sourceType": "github"
     }
   },
   "version": 2

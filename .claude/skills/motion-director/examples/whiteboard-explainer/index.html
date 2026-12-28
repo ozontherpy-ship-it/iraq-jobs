@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"paper","type":"color","label":"Whiteboard","default":"#f5f6f3"},
+  {"id":"ink","type":"color","label":"Marker","default":"#1e2227"},
+  {"id":"muted","type":"color","label":"Machine grey","default":"#7d848b"},
+  {"id":"accent","type":"color","label":"People (blue marker)","default":"#1f5fd1"},
+  {"id":"endHold","type":"number","label":"End hold (s)","default":2.05,"min":0,"max":10,"step":0.05,"group":"Timing"}
+]'>
+<head>
+<meta charset="utf-8">
+<title>How a change gets reviewed here</title>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/mo.js"></script>
+<style id="mo-fonts">
+@font-face { font-family: "Inter"; src: url("assets/fonts/Inter-var.woff") format("woff"); font-weight: 100 900; font-style: normal; }
+</style>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  h1, h2, h3, p, figure { margin: 0; }
+  #film { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); color: var(--ink);
+          font-family: "Inter", sans-serif; font-weight: 500; }
+  /* the board is lit: a soft window light from the top left, a little falloff, faint erased marks */
+  .light { position: absolute; inset: 0; background:
+      radial-gradient(1400px 900px at 28% 18%, #ffffffc0, transparent 65%),
+      radial-gradient(1200px 800px at 100% 110%, #20304014, transparent 60%); }
+  .smudge { position: absolute; border-radius: 50%; background: #8a95a0; filter: blur(38px); opacity: .07; }
+  .grain { position: absolute; inset: 0; opacity: .05; mix-blend-mode: multiply; }
+
+  #board { position: absolute; left: 0; top: 0; width: 4000px; height: 1080px; transform-origin: 0 0; }
+  #board svg.ink { position: absolute; left: 0; top: 0; overflow: visible; }
+  .draw { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .m { stroke: var(--muted); stroke-width: 4; }
+  .k { stroke: var(--ink); stroke-width: 5; }
+  .p { stroke: var(--accent); stroke-width: 7; }
+
+  .lbl { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 34px; letter-spacing: -.3px;
+         clip-path: inset(0 100% 0 0); }
+  .lbl.machine { color: var(--muted); font-weight: 500; }
+  .lbl.person { color: var(--accent); font-weight: 700; }
+  .lbl.plain { color: var(--ink); font-weight: 700; font-size: 38px; }
+  .lbl.sub { color: var(--muted); font-size: 32px; }
+
+  #card { position: absolute; left: 170px; top: 520px; width: 320px; height: 160px; }
+  #card .face { position: absolute; inset: 0; background: #ffffff; border-radius: 10px; box-shadow: 0 10px 24px #1e222714; }
+  #card svg { position: absolute; left: 0; top: 0; overflow: visible; }
+  #card .t1 { position: absolute; left: 30px; top: 30px; font-size: 40px; font-weight: 800; letter-spacing: -1px; }
+  #card .t2 { position: absolute; left: 30px; top: 90px; font-size: 32px; color: var(--muted); }
+  #card .stamp { position: absolute; right: -34px; top: -30px; padding: 4px 16px 8px; border: 5px solid var(--accent); border-radius: 12px;
+                 color: var(--accent); font-size: 36px; font-weight: 800; letter-spacing: .5px; background: #f5f8ffee;
+                 transform: rotate(-9deg); opacity: 0; }
+  .btn { position: absolute; left: 2935px; top: 438px; width: 170px; height: 64px; border: 5px solid var(--accent); border-radius: 14px;
+         box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 800;
+         color: var(--accent); background: #ffffff; opacity: 0; }
+
+  .title { position: absolute; left: 120px; top: 96px; font-size: 64px; font-weight: 800; letter-spacing: -2px; }
+  .title .mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 8px; }
+  .title .ch { display: inline-block; }
+  .title-line { position: absolute; left: 116px; top: 178px; overflow: visible; }
+
+  .point { position: absolute; left: 120px; font-weight: 800; letter-spacing: -2.5px; font-size: 80px; opacity: 0; }
+  .point b { color: var(--accent); font-weight: 800; }
+  #p1 { top: 150px; } #p2 { top: 256px; }
+  #p3 { top: 400px; font-size: 48px; letter-spacing: -1px; font-weight: 600; }
+  .src { position: absolute; right: 120px; top: 1010px; font-size: 26px; color: var(--muted); opacity: 0; }
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080">
+  <audio id="mo-sound" src="assets/sound.wav" data-start="0" data-duration="15" data-track-index="8" data-volume="1"></audio>
+  <div class="light"></div>
+  <div class="smudge" style="left:1180px;top:110px;width:520px;height:160px"></div>
+  <div class="smudge" style="left:160px;top:860px;width:420px;height:120px"></div>
+  <svg class="grain" width="1920" height="1080"><filter id="gr"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/></filter><rect width="1920" height="1080" filter="url(#gr)"/></svg>
+
+  <div id="board" data-mo-id="board">
+    <svg class="ink" width="4000" height="1080" viewBox="0 0 4000 1080">
+      <defs>
+        <filter id="boil" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence id="boilNoise" type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="1" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+      </defs>
+      <g filter="url(#boil)">
+        <!-- the track -->
+        <path id="track" class="draw k" pathLength="1" d="M140 602 C 700 596, 1300 607, 2000 600 S 3300 595, 3900 601"/>
+        <!-- Tests: a machine step, thin grey -->
+        <path id="testsBox" class="draw m" pathLength="1" d="M960 478 L 1342 474 Q 1352 474 1352 486 L 1350 716 Q 1350 726 1340 726 L 962 728 Q 950 728 950 716 L 948 490 Q 948 478 960 478 Z"/>
+        <path id="tick1" class="draw k tick" pathLength="1" d="M1062 418 l 14 16 l 26 -34"/>
+        <path id="tick2" class="draw k tick" pathLength="1" d="M1132 418 l 14 16 l 26 -34"/>
+        <path id="tick3" class="draw k tick" pathLength="1" d="M1202 418 l 14 16 l 26 -34"/>
+        <!-- Review gate and its person (blue = a person) -->
+        <g data-mo-id="review-gate">
+          <circle class="draw p" pathLength="1" cx="2000" cy="446" r="10"/>
+          <path id="gate1" class="draw p" pathLength="1" d="M2000 456 L 2001 752"/>
+          <g id="person1">
+            <circle class="draw p" pathLength="1" cx="2160" cy="378" r="30"/>
+            <path class="draw p" pathLength="1" d="M2160 410 L 2161 498"/>
+            <path class="draw p" pathLength="1" d="M2160 436 L 2112 474 M2160 436 L 2204 472"/>
+            <path class="draw p" pathLength="1" d="M2161 498 L 2132 562 M2161 498 L 2190 562"/>
+          </g>
+        </g>
+        <!-- Merge gate and its person -->
+        <g data-mo-id="merge-gate">
+          <circle class="draw p" pathLength="1" cx="2700" cy="446" r="10"/>
+          <path id="gate2" class="draw p" pathLength="1" d="M2700 456 L 2701 752"/>
+          <g id="person2">
+            <circle class="draw p" pathLength="1" cx="2860" cy="378" r="30"/>
+            <path class="draw p" pathLength="1" d="M2860 410 L 2861 498"/>
+            <path class="draw p" pathLength="1" d="M2860 436 L 2814 474 M2860 436 L 2930 468"/>
+            <path class="draw p" pathLength="1" d="M2861 498 L 2832 562 M2861 498 L 2890 562"/>
+          </g>
+        </g>
+        <!-- Staging: machine, with its hour -->
+        <path id="stageBox" class="draw m" pathLength="1" d="M3162 474 L 3500 478 Q 3512 478 3512 490 L 3510 718 Q 3510 728 3498 728 L 3160 726 Q 3150 726 3150 714 L 3150 486 Q 3150 474 3162 474 Z"/>
+        <circle id="clock" class="draw m" pathLength="1" cx="3330" cy="404" r="34"/>
+        <path id="clockHand" class="draw m" pathLength="1" d="M3330 404 L 3330 380"/>
+        <!-- Live: the end of the track, a flag -->
+        <path id="flag" class="draw k" pathLength="1" d="M3900 601 L 3900 420 L 3972 446 L 3900 474"/>
+        <!-- the two places a person is needed, circled at the end -->
+        <path id="ring1" class="draw p" pathLength="1" d="M2240 470 C 2250 300, 1930 280, 1900 420 C 1870 560, 1930 720, 2080 724 C 2230 728, 2262 600, 2236 452"/>
+        <path id="ring2" class="draw p" pathLength="1" d="M2950 470 C 2960 300, 2630 280, 2600 420 C 2570 560, 2630 720, 2780 724 C 2930 728, 2962 600, 2946 452"/>
+      </g>
+    </svg>
+
+    <div class="lbl machine" data-mo-id="tests-label" style="left:1150px;top:756px">The tests run on their own.</div>
+    <div class="lbl person" data-mo-id="review-label" style="left:2040px;top:756px">One teammate reviews it.</div>
+    <div class="lbl person" data-mo-id="merge-label" style="left:2740px;top:756px">You merge it yourself.</div>
+    <div class="btn" id="btn" data-mo-id="merge-button">Merge</div>
+    <div class="lbl plain" data-mo-id="staging-label" style="left:3330px;top:752px">Staging</div>
+    <div class="lbl sub" data-mo-id="hour-label" style="left:3330px;top:804px">healthy for an hour</div>
+    <div class="lbl plain" data-mo-id="live-label" style="left:3760px;top:752px">Live</div>
+
+    <div id="card" data-mo-id="pull-request">
+      <div class="face"></div>
+      <svg width="320" height="160" viewBox="0 0 320 160"><g filter="url(#boil)">
+        <path class="k" style="fill:none;stroke-width:5;stroke-linejoin:round" d="M12 6 L 308 4 Q 316 4 316 14 L 314 150 Q 314 156 306 156 L 12 158 Q 4 158 4 150 L 6 14 Q 6 6 12 6 Z"/>
+      </g></svg>
+      <div class="t1">Pull request</div>
+      <div class="t2">under 400 lines</div>
+      <div class="stamp" id="stamp" data-mo-id="approve-stamp">approve ✓</div>
+    </div>
+  </div>
+
+  <h1 class="title" data-mo-id="title">How a change gets reviewed here</h1>
+  <svg class="title-line" width="560" height="30" viewBox="0 0 560 30"><path id="uline" class="draw p" pathLength="1" style="stroke-width:6" d="M4 18 C 140 10, 330 22, 552 12"/></svg>
+
+  <p class="point" id="p1" data-mo-id="point-1">A <b>person</b> always approves,</p>
+  <p class="point" id="p2" data-mo-id="point-2">and a <b>person</b> always merges.</p>
+  <p class="point" id="p3" data-mo-id="point-3">Nothing merges itself.</p>
+  <div class="src" data-mo-id="source">From how-we-review.md</div>
+</div>
+
+<script type="text/vnd.abc" id="mo-score">
+X:1
+T:Two hands on the board (128 bpm, D major; motif F#-A-d, left hanging on E at each gate, resolved on the point)
+M:4/4
+L:1/8
+Q:1/4=128
+K:D
+V:MAR inst=marimba role=melody gain=0.9
+!mark:hook! !mf! F2 A2 d4 | z8 | !mp! F2 A2 e4 | z8 | !mp! F2 A2 e2 z2 | z8 | !mark:point! !f! F2 A2 d4 | [Ad]8 |
+V:PIZ inst=pizz gain=0.55
+z8 | !mp! DFAF DFAF | B,DFD B,DFD | G,B,DB, G,B,DB, | EGBG EGBG | !crescendo(! A,CEC A,CEC !crescendo)! | !f! dfaf dfaf | d2 z6 |
+V:PNO inst=piano gain=0.6
+!mp! [D,F,A,]8 | [D,F,A,]8 | [D,F,B,]8 | [D,G,B,]8 | [E,G,B,]8 | [E,A,C]8 | !f! [F,A,D]8 | [F,A,D]8 |
+V:STR inst=strings gain=0.5
+z8 | z8 | z8 | z8 | z8 | !p! [A,CE]8 | !f! [Adf]8 | [Adf]8 |
+V:BAS inst=bass gain=0.75
+!mf! D,,8 | D,,4 D,,4 | B,,,8 | G,,,8 | E,,8 | A,,,4 A,,,4 | !f! D,,8 | D,,8 |
+V:DR inst=drums kit=acoustic gain=0.7
+!mp! C,,2 z6 | ^F,,^F,,^F,,^F,, ^F,,^F,,^F,,^F,, | C,,2 z6 | z8 | ^F,,^F,,^F,,^F,, ^F,,^F,,^F,,^F,, | !rise(! !crescendo(! C,,^F,, D,,^F,, C,,^F,, D,,/D,,/ z !crescendo)! | !rise)! !hit! !f! [^C,C,,]2 ^F,,2 [D,,^F,,]2 ^F,,2 | C,,2 z6 |
+</script>
+
+<script>
+  const V = MO.vars();
+  MO.music({ bpm: 128 });
+  const B = (n) => MO.beat(n);           // one beat = 0.469 s; a bar = 4 beats
+
+  // title: each character rises out of its own mask
+  const title = document.querySelector('.title');
+  const esc = (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c] || c;
+  title.innerHTML = [...title.textContent].map((c) => c === ' ' ? ' ' : `<span class="mask"><span class="ch">${esc(c)}</span></span>`).join('');
+
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });
+  const draw = (sel, at, dur, ease) => tl.to(sel, { strokeDashoffset: 0, duration: dur, ease: ease || 'power1.inOut', stagger: dur * 0.9 }, at);
+  const write = (sel, at, dur) => tl.to(sel, { clipPath: 'inset(0 0% 0 0)', duration: dur || .5, ease: 'power1.inOut' }, at);
+  const cam = (x, at, dur) => tl.to('#board', { x: -x, duration: dur, ease: 'power2.inOut' }, at);
+  const card = (cx, at, dur, ease) => tl.to('#card', { x: cx - 330, duration: dur, ease: ease || 'power2.inOut' }, at);
+
+  // the lines keep boiling: a new noise seed every three frames, from time only
+  MO.clock(tl, (t) => document.getElementById('boilNoise').setAttribute('seed', 1 + Math.floor(t * 10) % 7), 15);
+
+  // ── bar 1 · hook: the card is on the board from frame one; the title writes itself
+  tl.addLabel('scene:hook', 0);
+  tl.fromTo('.title .ch', { yPercent: 110 }, { yPercent: 0, duration: .55, stagger: .018, ease: 'expo.out', immediateRender: true }, 0);
+  tl.fromTo('#track', { strokeDashoffset: 0.6 }, { strokeDashoffset: 0, duration: 1.6, ease: 'power1.out', immediateRender: true }, 0);
+  draw('#uline', MO.sfx('draw', .55, { dur: .5, gain: .5 }), .5);
+  tl.fromTo('#card', { y: 14, rotation: -1.5 }, { y: 0, rotation: -1, duration: .6, ease: MO.spring(0.2), immediateRender: true }, 0);
+  draw('#testsBox', 1.15, .6);
+
+  // ── bar 2 · the tests run by themselves (grey, no hand)
+  tl.addLabel('scene:tests', B(4));
+  MO.sfx('slide', B(4) + .05, { gain: .6 });
+  card(1150, B(4), .78); cam(350, B(4), .85);
+  [2.80, 3.06, 3.32].forEach((t, i) => { draw(`#tick${i + 1}`, t, .16); MO.sfx('tick', t + .14, { pan: -.3 + i * .3, gain: .8 }); });
+  write('[data-mo-id="tests-label"]', 2.62, .55);
+
+  // ── bars 3–4 · it stops dead at the first gate and waits for a person
+  draw('[data-mo-id="review-gate"] > circle, #gate1', 3.25, .35);
+  tl.addLabel('scene:review', B(8));
+  card(1790, B(8), .72, 'power3.in');
+  tl.fromTo('#card', { scaleX: 1 }, { keyframes: [{ scaleX: .95, duration: .07 }, { scaleX: 1, duration: .35, ease: MO.spring(0.3) }], immediateRender: false }, B(8) + .72);
+  MO.sfx('thud', B(8) + .72);
+  cam(990, B(8), .85);
+  draw('#person1 > *', 4.55, .16);
+  write('[data-mo-id="review-label"]', 4.62, .5);
+  tl.fromTo('#stamp', { scale: 2.2, opacity: 0 }, { scale: 1, opacity: 1, duration: .2, ease: 'power4.in', immediateRender: false }, MO.sfx('stamp', B(12)) - .2);
+  tl.to('#gate1', { strokeDashoffset: .9, duration: .35, ease: 'power2.inOut' }, 5.95);   // the bar lifts into its pivot
+
+  // ── bars 4–5 · on to the second gate: a person merges
+  draw('[data-mo-id="merge-gate"] > circle, #gate2', 6.2, .35);
+  tl.addLabel('scene:merge', B(14));
+  card(2490, B(14), .66, 'power3.in');
+  tl.fromTo('#card', { scaleX: 1 }, { keyframes: [{ scaleX: .95, duration: .07 }, { scaleX: 1, duration: .35, ease: MO.spring(0.3) }], immediateRender: false }, B(14) + .66);
+  MO.sfx('thud', B(14) + .66, { pitch: 1.06 });
+  cam(1690, B(14), .8);
+  draw('#person2 > *', 7.25, .1);
+  tl.to('#btn', { opacity: 1, duration: .2 }, 7.45);
+  write('[data-mo-id="merge-label"]', 7.3, .45);
+  tl.to('#person2', { x: 9, duration: .12, ease: 'power2.in' }, B(17) - .12)
+    .to('#person2', { x: 0, duration: .3, ease: 'power2.out' }, B(17) + .05);
+  tl.to('#btn', { backgroundColor: V.accent, color: '#ffffff', scale: .94, duration: .06 }, MO.sfx('click', B(17)))
+    .to('#btn', { scale: 1, duration: .3, ease: MO.spring(0.3) }, B(17) + .06);
+  tl.to('#gate2', { strokeDashoffset: .9, duration: .35, ease: 'power2.inOut' }, 8.08);
+
+  // ── bars 5–6 · no hands: staging and live happen by themselves
+  draw('#stageBox', 8.05, .5);
+  tl.addLabel('scene:auto', B(18));
+  MO.sfx('whoosh', B(18) + .1, { gain: .6 });
+  card(3330, B(18), .62); cam(2080, B(18), .7);
+  draw('#clock', 8.95, .25); draw('#clockHand', 9.05, .08);
+  write('[data-mo-id="staging-label"]', 9.0, .3); write('[data-mo-id="hour-label"]', 9.15, .45);
+  tl.to('#clockHand', { rotation: 360, svgOrigin: '3330 404', duration: .8, ease: 'power1.inOut' }, 9.1);
+  MO.sfx('tick', 9.5, { gain: .6 });
+  draw('#flag', 9.35, .4);
+  card(3700, 9.9, .45);
+  MO.sfx('ding', 10.35, { note: 5, gain: .55 });
+  write('[data-mo-id="live-label"]', 10.3, .25);
+
+  // ── bar 7 · the point: pull back to the whole board; the two blue gates are circled
+  tl.to('.title, .title-line', { opacity: 0, y: -24, duration: .3, ease: 'power2.in' }, 10.6);
+  tl.to('#board', { x: -6, y: 420, scale: .47, duration: .6, ease: 'power2.inOut' }, 10.65);
+  tl.addLabel('scene:point', B(24));
+  tl.fromTo('#p1', { opacity: 0, scale: 1.12, transformOrigin: '0 50%' }, { opacity: 1, scale: 1, duration: .16, ease: 'power2.in', immediateRender: false }, B(24) - .16);
+  draw('#ring1', B(24) + .05, .45);
+  MO.sfx('draw', B(24) + .1, { dur: .8, gain: .45 });
+  tl.fromTo('#p2', { opacity: 0, scale: 1.12, transformOrigin: '0 50%' }, { opacity: 1, scale: 1, duration: .16, ease: 'power2.in', immediateRender: false }, B(25) - .16);
+  draw('#ring2', B(25) + .05, .45);
+  tl.fromTo('#p3', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .3, immediateRender: false }, B(27) - .25);
+  tl.to('.src', { opacity: 1, duration: .25 }, 12.7);
+  tl.to({}, { duration: V.endHold }, 12.95);   // the end holds; the film is 15 s
+
+  window.__timelines['film'] = tl;
+</script>
+</body>
+</html>

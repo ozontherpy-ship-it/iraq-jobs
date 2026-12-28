@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"label","type":"string","label":"Top label","default":"Mac screenshots","group":"Words"},
+  {"id":"hook","type":"string","label":"Hook","default":"You only need three.","group":"Words"},
+  {"id":"step1","type":"string","label":"Shift ⌘ 3","default":"The whole screen.","group":"Words"},
+  {"id":"step2","type":"string","label":"Shift ⌘ 4","default":"Drag to capture a part.","group":"Words"},
+  {"id":"step3","type":"string","label":"Shift ⌘ 5","default":"The capture bar.","group":"Words"},
+  {"id":"payoff","type":"string","label":"Payoff","default":"Shift ⌘ 5 does all of them.","group":"Words"},
+  {"id":"ask","type":"string","label":"Ask","default":"Save this.","group":"Words"},
+  {"id":"sourceA","type":"string","label":"Source line 1","default":"Source: support.apple.com/102646","group":"Words"},
+  {"id":"sourceB","type":"string","label":"Source line 2","default":"Source: Apple Mac User Guide","group":"Words"},
+  {"id":"ground","type":"color","label":"Ground","default":"#EEF0F3","group":"Colour"},
+  {"id":"ink","type":"color","label":"Ink","default":"#0E0F12","group":"Colour"},
+  {"id":"muted","type":"color","label":"Muted ink","default":"#5B6170","group":"Colour"},
+  {"id":"accent","type":"color","label":"Accent","default":"#007AFF","group":"Colour"}
+]'>
+<head>
+<meta charset="utf-8">
+<title>Mac screenshots · three shortcuts</title>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/mo.js"></script>
+<style id="mo-fonts">
+@font-face { font-family: "Inter"; src: url("assets/fonts/Inter-var.woff") format("woff"); font-weight: 100 900; font-style: normal; }
+</style>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  h1, h2, h3, p, figure { margin: 0; }
+  #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--ground); color: var(--ink);
+    font-family: "Inter", sans-serif; font-weight: 500; }
+  .light { position: absolute; inset: 0; background:
+      radial-gradient(900px 700px at 50% 38%, #ffffffcc, transparent 70%),
+      radial-gradient(1200px 600px at 50% 110%, #c9d0da66, transparent 70%); }
+
+  /* top label and headline */
+  .label { position: absolute; left: 64px; top: 148px; width: 952px; height: 60px; overflow: hidden; font-size: 44px; font-weight: 600; letter-spacing: -.5px; }
+  .label span { position: absolute; left: 0; top: 0; color: var(--muted); }
+  .label span.ask { color: var(--accent); font-weight: 700; }
+  .heads { position: absolute; left: 64px; top: 222px; width: 1010px; height: 240px; overflow: hidden; }
+  .heads .h { position: absolute; left: 0; top: 4px; width: 952px; font-size: 104px; line-height: 1.04; font-weight: 800; letter-spacing: -3.5px; transform-origin: 0 50%; }
+  #h2 { width: 720px; } #hP { width: 680px; }
+  .heads .h b { color: var(--accent); font-weight: 800; }
+
+  /* the Mac */
+  .screen { position: absolute; left: 94px; top: 512px; width: 892px; height: 572px; border-radius: 34px; background: #1B1D22;
+    box-shadow: 0 30px 60px #1b1d2233, 0 6px 14px #1b1d2222; }
+  .desk { position: absolute; left: 16px; top: 16px; width: 860px; height: 540px; border-radius: 18px; overflow: hidden;
+    background: linear-gradient(160deg, #9DB9DE 0%, #C9D7EA 55%, #E6EBF2 100%); }
+  .menubar { position: absolute; left: 0; top: 0; right: 0; height: 28px; background: #ffffffb0; }
+  .menubar i { position: absolute; top: 10px; height: 8px; border-radius: 4px; background: #1b1d2255; }
+  .rec { position: absolute; right: 18px; top: 6px; width: 16px; height: 16px; border-radius: 50%; background: #FF3B30; }
+  .win { position: absolute; background: #fff; border-radius: 14px; box-shadow: 0 14px 30px #1b1d2230; overflow: hidden; }
+  .win .bar { height: 34px; background: #F1F2F5; border-bottom: 1px solid #E2E4E9; }
+  .win .bar i { position: absolute; top: 12px; width: 12px; height: 12px; border-radius: 50%; }
+  .win .ln { position: absolute; left: 28px; height: 12px; border-radius: 6px; background: #E3E6EC; }
+  .win .blk { position: absolute; border-radius: 10px; background: #D8E4F5; }
+  .flash { position: absolute; background: #fff; opacity: 0; }
+  .sel { position: absolute; border: 4px solid var(--accent); background: #007AFF22; }
+  .cross { position: absolute; width: 0; height: 0; }
+  .cross::before, .cross::after { content: ""; position: absolute; background: #0E0F12; }
+  .cross::before { left: -22px; top: -2px; width: 44px; height: 4px; }
+  .cross::after { left: -2px; top: -22px; width: 4px; height: 44px; }
+  .thumb { position: absolute; right: 20px; bottom: 20px; width: 204px; height: 128px; border: 5px solid #fff; border-radius: 10px;
+    box-shadow: 0 12px 26px #1b1d2240; overflow: hidden; }
+  .hl { position: absolute; border: 7px solid var(--accent); border-radius: 14px; background: #007AFF1f; visibility: hidden; }
+  .hl.dash { border-style: dashed; }
+
+  /* capture bar, small (inside the desktop) */
+  .cbar { position: absolute; left: 160px; bottom: 28px; width: 540px; height: 80px; border-radius: 18px; background: #1E2026ee;
+    display: flex; align-items: center; justify-content: space-around; padding: 0 20px; box-sizing: border-box; box-shadow: 0 12px 30px #0006; }
+  .cbar svg { width: 64px; height: 46px; }
+  .cbar .div { width: 2px; height: 44px; background: #ffffff40; }
+
+  /* capture bar, large (the payoff) */
+  .bigbar { position: absolute; left: 64px; top: 1146px; width: 952px; height: 236px; border-radius: 34px; background: #1E2026;
+    display: flex; align-items: stretch; justify-content: space-between; padding: 18px; box-sizing: border-box; box-shadow: 0 24px 50px #1b1d2244; }
+  .bigbar .cell { position: relative; width: 221px; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #ffffff8c; }
+  .bigbar .cell .on { position: absolute; inset: 0; border-radius: 22px; background: var(--accent); transform: scale(.6); opacity: 0; }
+  .bigbar .cell svg, .bigbar .cell span { position: relative; }
+  .bigbar .cell svg { width: 112px; height: 80px; }
+  .bigbar .cell span { font-size: 42px; font-weight: 700; letter-spacing: -.5px; }
+  .bigbar .cell.lit { color: #fff; }
+
+  /* keys */
+  .keys { position: absolute; left: 0; top: 1150px; width: 1080px; height: 250px; }
+  .key { position: absolute; top: 0; width: 220px; height: 200px; border-radius: 32px; background: #fff; color: var(--ink);
+    box-shadow: 0 12px 0 #C3C8D1, 0 22px 34px #1b1d2226; }
+  .key .gm { position: absolute; left: 0; top: 18px; width: 220px; height: 128px; overflow: hidden; }
+  .key .gm span { position: absolute; left: 0; top: 0; width: 220px; text-align: center; font-size: 110px; line-height: 128px; font-weight: 700; }
+  .key .wm { position: absolute; left: 0; bottom: 14px; width: 220px; height: 52px; overflow: hidden; }
+  .key .wm span { position: absolute; left: 0; top: 0; width: 220px; text-align: center; font-size: 40px; line-height: 52px; font-weight: 600; letter-spacing: -.3px; }
+
+  .src { position: absolute; left: 64px; top: 1420px; width: 952px; height: 56px; overflow: hidden; font-size: 40px; font-weight: 500; }
+  .src span { position: absolute; left: 0; top: 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="film" data-width="1080" data-height="1920">
+  <audio id="mo-sound" src="assets/sound.wav" data-start="0" data-duration="15" data-track-index="8" data-volume="1"></audio>
+  <div class="light"></div>
+
+  <div class="label" data-mo-id="label">
+    <span id="lab0" data-var-text="label">Mac screenshots</span>
+    <span id="lab1" class="ask" data-var-text="ask">Save this.</span>
+  </div>
+
+  <div class="heads" data-mo-id="headline">
+    <h1 class="h" id="h0" data-mo-id="hook" data-var-text="hook">You only need three.</h1>
+    <h1 class="h" id="h1" data-mo-id="step1" data-var-text="step1">The whole screen.</h1>
+    <h1 class="h" id="h2" data-mo-id="step2" data-var-text="step2">Drag to capture a part.</h1>
+    <h1 class="h" id="h3" data-mo-id="step3" data-var-text="step3">The capture bar.</h1>
+    <h1 class="h" id="hP" data-mo-id="payoff" data-var-text="payoff">Shift ⌘ 5 does all of them.</h1>
+  </div>
+
+  <div class="screen" data-mo-id="mac">
+    <div class="desk" id="desk">
+      <div class="menubar"><i style="left:16px;width:22px"></i><i style="left:54px;width:60px"></i><i style="left:128px;width:44px"></i><i style="left:186px;width:52px"></i><i style="right:52px;width:70px"></i></div>
+      <div class="rec" id="rec"></div>
+      <div class="win" id="win1" style="left:54px;top:70px;width:440px;height:290px">
+        <div class="bar"><i style="left:16px;background:#FF5F57"></i><i style="left:36px;background:#FEBC2E"></i><i style="left:56px;background:#28C840"></i></div>
+        <div class="ln" style="top:64px;width:260px"></div><div class="ln" style="top:94px;width:340px"></div><div class="ln" style="top:124px;width:300px"></div>
+        <div class="blk" style="left:28px;top:160px;width:384px;height:100px"></div>
+      </div>
+      <div class="win" id="win2" style="left:380px;top:170px;width:430px;height:300px">
+        <div class="bar"><i style="left:16px;background:#FF5F57"></i><i style="left:36px;background:#FEBC2E"></i><i style="left:56px;background:#28C840"></i></div>
+        <div class="blk" style="left:28px;top:58px;width:170px;height:120px;background:#F6D9B8"></div>
+        <div class="blk" style="left:216px;top:58px;width:186px;height:120px;background:#CFE7D4"></div>
+        <div class="ln" style="top:204px;width:300px"></div><div class="ln" style="top:234px;width:220px"></div>
+      </div>
+
+      <div class="hl" id="hlScreen" style="left:0;top:0;width:860px;height:540px;border-radius:18px"></div>
+      <div class="hl" id="hlWin" style="left:372px;top:162px;width:446px;height:316px"></div>
+      <div class="hl dash" id="hlPart" style="left:404px;top:222px;width:200px;height:140px"></div>
+
+      <div class="sel" id="sel" style="left:404px;top:222px;width:214px;height:148px;box-sizing:border-box"></div>
+      <div class="cross" id="cross" style="left:404px;top:222px"></div>
+      <div class="flash" id="flashAll" style="left:0;top:0;width:860px;height:540px"></div>
+      <div class="flash" id="flashPart" style="left:404px;top:222px;width:214px;height:148px"></div>
+
+      <div class="thumb" id="thumb1" style="background:linear-gradient(160deg,#9DB9DE,#C9D7EA 55%,#E6EBF2)">
+        <div style="position:absolute;left:12px;top:24px;width:104px;height:68px;background:#fff;border-radius:5px"></div>
+        <div style="position:absolute;left:90px;top:44px;width:102px;height:70px;background:#fff;border-radius:5px;box-shadow:0 3px 8px #0002"></div>
+      </div>
+      <div class="thumb" id="thumb2" style="width:186px;background:#fff">
+        <div style="position:absolute;left:10px;top:10px;width:78px;height:62px;background:#F6D9B8;border-radius:6px"></div>
+        <div style="position:absolute;left:96px;top:10px;width:78px;height:62px;background:#CFE7D4;border-radius:6px"></div>
+        <div style="position:absolute;left:10px;top:86px;width:150px;height:8px;background:#E3E6EC;border-radius:4px"></div>
+      </div>
+
+      <div class="cbar" id="cbar" data-mo-id="capture-bar">
+        <svg viewBox="0 0 64 46"><rect x="4" y="4" width="56" height="38" rx="4" fill="#fff"/></svg>
+        <svg viewBox="0 0 64 46"><rect x="4" y="4" width="56" height="38" rx="4" fill="none" stroke="#fff" stroke-width="4"/><rect x="4" y="4" width="56" height="11" rx="3" fill="#fff"/></svg>
+        <svg viewBox="0 0 64 46"><rect x="5" y="5" width="54" height="36" rx="3" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="7 5"/></svg>
+        <div class="div"></div>
+        <svg viewBox="0 0 64 46"><rect x="4" y="4" width="56" height="38" rx="4" fill="none" stroke="#fff" stroke-width="4"/><circle cx="32" cy="23" r="9" fill="#fff"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="keys" id="keys" data-mo-id="keys">
+    <div class="key" id="k1" style="left:174px">
+      <div class="gm"><span>3</span><span>⇧</span></div>
+      <div class="wm"><span>shift</span></div>
+    </div>
+    <div class="key" id="k2" style="left:430px">
+      <div class="gm"><span>4</span><span>⌘</span></div>
+      <div class="wm"><span>command</span></div>
+    </div>
+    <div class="key" id="k3" style="left:686px">
+      <div class="gm"><span>5</span><span>3</span><span>4</span><span>5</span></div>
+    </div>
+  </div>
+
+  <div class="bigbar" id="bigbar" data-mo-id="capture-modes">
+    <div class="cell" id="c1"><div class="on"></div>
+      <svg viewBox="0 0 64 46"><rect x="4" y="4" width="56" height="38" rx="4" fill="currentColor"/></svg><span>Screen</span></div>
+    <div class="cell" id="c2"><div class="on"></div>
+      <svg viewBox="0 0 64 46"><rect x="4" y="4" width="56" height="38" rx="4" fill="none" stroke="currentColor" stroke-width="4"/><rect x="4" y="4" width="56" height="11" rx="3" fill="currentColor"/></svg><span>Window</span></div>
+    <div class="cell" id="c3"><div class="on"></div>
+      <svg viewBox="0 0 64 46"><rect x="5" y="5" width="54" height="36" rx="3" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="7 5"/></svg><span>Part</span></div>
+    <div class="cell" id="c4"><div class="on"></div>
+      <svg viewBox="0 0 64 46"><rect x="4" y="4" width="56" height="38" rx="4" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="32" cy="23" r="9" fill="#FF3B30"/></svg><span>Record</span></div>
+  </div>
+
+  <div class="src" data-mo-id="source">
+    <span id="srcA" data-var-text="sourceA">Source: support.apple.com/102646</span>
+    <span id="srcB" data-var-text="sourceB">Source: Apple Mac User Guide</span>
+  </div>
+</div>
+
+<script type="text/vnd.abc" id="mo-score">
+X:1
+T:Three keys (Mac screenshots short, 128 bpm, E major)
+M:4/4
+L:1/8
+Q:1/4=128
+K:E
+V:MEL inst=marimba role=melody gain=0.9
+!mark:hook! !mf! z2 e2 d2 B2 | !mark:one! z8 | z8 | z8 | !mark:three! z2 B2 c2 z2 | !mark:point! !f! B2 d2 e4 | z2 e2 d2 B2 | !mark:end! [Be]2 z6 |
+V:BEL inst=bell gain=0.4
+z8 | z8 | z8 | z8 | z8 | !f! b2 d'2 e'4 | z8 | e'2 z6 |
+V:PLK inst=synpluck gain=0.5
+z8 | !mp! EBeB EBeB | CGcG CGcG | A,EAc A,EAc | !crescendo(! B,FBd B,F !crescendo)! z2 | !f! EBeB EBeB | CGcG A,EAc | E2 z6 |
+V:PAD inst=warmpad gain=0.4
+!p! [EGB]8 | [EGB]8 | [CEG]8 | [A,CE]8 | [B,DF]6 z2 | !mf! [EGB]8 | [CEG]4 [A,CE]4 | [EGB]2 z6 |
+V:BAS inst=synbass gain=0.7
+!mf! E,,2 z6 | E,,2E,,2E,,2E,,2 | C,,2C,,2C,,2C,,2 | A,,2A,,2A,,2A,,2 | B,,2B,,2B,,2 z2 | !f! E,,E,E,,E, E,,E,E,,E, | C,,C,C,,C, A,,A,A,,A, | E,,2 z6 |
+V:DR inst=drums kit=pop gain=0.8
+!mf! [C,,^C,]2 z6 | !mp! C,,^F,, D,,^F,, C,,^F,, D,,^F,, | C,,^F,, D,,^F,, C,,^F,, D,,^F,, | C,,^F,, D,,^F,, C,,^F,, D,,A,, | !crescendo(! D,,D,, D,,D,, D,,/D,,/D,,/D,,/ !crescendo)! !rise(! z2 | !rise)! !hit! !ff! [C,,^C,]^F,, D,,^F,, C,,^F,, D,,^F,, | C,,^F,, D,,^F,, C,,^F,, D,,^A,, | [C,,^C,]2 z6 |
+</script>
+
+<script>
+  const V = MO.vars();
+  MO.music({ bpm: 128 });
+  const b = MO.beat(1);               // 0.46875 s
+  const bar = 4 * b;                  // 1.875 s
+  const T1 = bar, T2 = bar * 2.5, T3 = bar * 4, TP = bar * 5, TE = bar * 7;
+  const $ = (s) => document.querySelector(s);
+  const A = V.accent;
+
+  // initial state: everything that arrives later is hidden from frame 0
+  const D = (i, el) => el.parentElement.offsetHeight + 12;      // one mask height: fully outside it
+  const nD = (i, el) => -D(i, el);
+  gsap.set(['#h1', '#h2', '#h3', '#lab1', '#srcB'], { y: D });
+  gsap.set('#hP', { autoAlpha: 0 });
+  gsap.set('.key .gm span:not(:first-child)', { y: D });
+  gsap.set('.key .wm span', { y: D });
+  gsap.set('.key', { autoAlpha: 0, scale: .5, transformOrigin: '50% 60%' });
+  gsap.set(['#sel', '#cross', '#rec'], { autoAlpha: 0 });
+  gsap.set(['#thumb1', '#thumb2'], { x: 260 });
+  gsap.set('#cbar', { y: 140 });
+  gsap.set('#bigbar', { autoAlpha: 0, y: -240, scale: .58, transformOrigin: '50% 0%' });
+
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });
+
+  // slide one line out (up) and the next in (from below) inside the same mask
+  const swap = (out, inn, t) => {
+    if (out) tl.to(out, { y: nD, duration: .26, ease: 'power3.in' }, t - .2);
+    tl.fromTo(inn, { y: D }, { y: 0, duration: .34, ease: 'expo.out', immediateRender: false }, t);
+  };
+  const glyph = (k, from, to, t) => swap(`#k${k} .gm span:nth-child(${from})`, `#k${k} .gm span:nth-child(${to})`, t);
+  const press = (k, t) => tl.to(`#k${k}`, { y: 10, backgroundColor: A, color: '#fff', boxShadow: '0 2px 0 #0058C4, 0 8px 16px #1b1d2222', duration: .07, ease: 'power2.out' }, t);
+  const release = (k, t) => tl.to(`#k${k}`, { y: 0, backgroundColor: '#fff', color: V.ink, boxShadow: '0 12px 0 #C3C8D1, 0 22px 34px #1b1d2226', duration: .16, ease: 'power2.out' }, t);
+
+  // ── HOOK (bar 1): frame one whole; three keys, one per beat
+  tl.addLabel('scene:hook', 0);
+  tl.fromTo('#h0', { scale: 1.05 }, { scale: 1, duration: .5, ease: 'expo.out' }, 0);
+  [1, 2, 3].forEach((k) => {
+    tl.to(`#k${k}`, { autoAlpha: 1, scale: 1, duration: .38, ease: 'back.out(2.2)' }, b * k - .06);
+    MO.sfx('tick', b * k + .04, { gain: .5, pan: (k - 2) * .35 });
+  });
+
+  // ── ONE (bars 2–3a): Shift ⌘ 3, the whole screen
+  tl.addLabel('scene:one', T1);
+  swap('#h0', '#h1', T1);
+  glyph(1, 1, 2, T1); glyph(2, 1, 2, T1 + .05); glyph(3, 1, 2, T1 + .1);
+  swap(null, '#k1 .wm span', T1); swap(null, '#k2 .wm span', T1 + .05);
+  press(1, T1 + b); MO.sfx('click', T1 + b, { pan: -.3 });
+  press(2, T1 + 2 * b); MO.sfx('click', T1 + 2 * b, { pan: 0, pitch: 1.05 });
+  press(3, T1 + 3 * b); MO.sfx('shutter', T1 + 3 * b);
+  tl.fromTo('#flashAll', { opacity: .95 }, { opacity: 0, duration: .4, ease: 'power2.out', immediateRender: false }, T1 + 3 * b);
+  [1, 2, 3].forEach((k) => release(k, T1 + 4 * b));
+  tl.to('#thumb1', { x: 0, duration: .45, ease: 'expo.out' }, T1 + 4 * b);
+  MO.sfx('slide', T1 + 4 * b + .1, { gain: .6 });
+
+  // ── TWO (bars 3b–4): Shift ⌘ 4, drag a part
+  tl.addLabel('scene:two', T2);
+  swap('#h1', '#h2', T2);
+  glyph(3, 2, 3, T2);
+  tl.to('#thumb1', { x: 260, duration: .3, ease: 'power3.in' }, T2 - .1);
+  [1, 2, 3].forEach((k) => press(k, T2 + .12));
+  MO.sfx('click', T2 + .12);
+  tl.set(['#sel', '#cross'], { autoAlpha: 1 }, T2 + b);
+  tl.fromTo('#sel', { clipPath: 'inset(0px 100% 100% 0px)' }, { clipPath: 'inset(0px 0% 0% 0px)', duration: 2 * b, ease: 'power2.inOut', immediateRender: false }, T2 + b);
+  tl.to('#cross', { x: 214, y: 148, duration: 2 * b, ease: 'power2.inOut' }, T2 + b);
+  MO.sfx('draw', T2 + b, { dur: 2 * b, gain: .5 });
+  tl.set(['#sel', '#cross'], { autoAlpha: 0 }, T2 + 3 * b);
+  tl.fromTo('#flashPart', { opacity: .95 }, { opacity: 0, duration: .35, ease: 'power2.out', immediateRender: false }, T2 + 3 * b);
+  MO.sfx('shutter', T2 + 3 * b, { pitch: 1.08 });
+  [1, 2, 3].forEach((k) => release(k, T2 + 3 * b));
+  tl.to('#thumb2', { x: 0, duration: .45, ease: 'expo.out' }, T2 + 4 * b);
+  MO.sfx('slide', T2 + 4 * b + .1, { gain: .6, pan: .3 });
+
+  // ── THREE (bar 5): Shift ⌘ 5, the capture bar; the last beat is the stop
+  tl.addLabel('scene:three', T3);
+  swap('#h2', '#h3', T3);
+  swap('#srcA', '#srcB', T3);
+  glyph(3, 3, 4, T3);
+  tl.to('#thumb2', { x: 260, duration: .3, ease: 'power3.in' }, T3 - .1);
+  [1, 2, 3].forEach((k) => press(k, T3 + .12));
+  MO.sfx('click', T3 + .12, { pitch: 1.1 });
+  tl.to('#cbar', { y: 0, duration: .5, ease: 'expo.out' }, T3 + b);
+  MO.sfx('whoosh', T3 + b + .05, { gain: .6 });
+
+  // ── POINT (bar 6, the drop): the payoff slams, the bar grows, every mode lights in turn
+  tl.addLabel('scene:point', TP);
+  tl.set('#h3', { autoAlpha: 0 }, TP);
+  tl.set('#hP', { autoAlpha: 1 }, TP);
+  tl.fromTo('#hP', { scale: 1.22 }, { scale: 1, duration: .42, ease: 'expo.out', immediateRender: false }, TP);
+  tl.to('#keys', { y: 300, autoAlpha: 0, duration: .3, ease: 'power3.in' }, TP - .12);
+  tl.to('#bigbar', { autoAlpha: 1, y: 0, scale: 1, duration: .5, ease: 'expo.out' }, TP);
+  const hls = ['#hlScreen', '#hlWin', '#hlPart', '#rec'];
+  [1, 2, 3, 4].forEach((c, i) => {
+    const t = TP + (i + 1) * b;
+    tl.fromTo(`#c${c} .on`, { scale: .6, opacity: 0 }, { scale: 1, opacity: 1, duration: .28, ease: 'back.out(2)', immediateRender: false }, t - .04);
+    tl.set(`#c${c}`, { color: '#fff' }, t - .04);
+    if (i > 0) tl.set(hls[i - 1], { autoAlpha: 0 }, t - .04);
+    tl.set(hls[i], { autoAlpha: 1 }, t - .04);
+    if (i > 0) tl.to(`#c${c - 1} .on`, { opacity: .32, duration: .2 }, t - .04);
+    MO.sfx('pop', t, { note: i + 1, pan: (i - 1.5) * .3, gain: .7 });
+  });
+
+  // ── END (bar 8): the ask; the command back on the keys, pressed
+  tl.addLabel('scene:end', TE);
+  swap('#lab0', '#lab1', TE);
+  tl.set(hls, { autoAlpha: 0 }, TE);
+  tl.to('#c4 .on', { opacity: .32, duration: .2 }, TE);
+  tl.to('#bigbar', { y: 300, autoAlpha: 0, duration: .3, ease: 'power3.in' }, TE - .1);
+  tl.fromTo('#keys', { y: 300, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .45, ease: 'expo.out', immediateRender: false }, TE + .1);
+  tl.to('#cbar', { y: 140, duration: .3, ease: 'power3.in' }, TE);
+  MO.sfx('thud', TE + .22);
+  tl.to({}, { duration: bar }, TE);   // the closing hold: the film ends at 8 bars, 15.0 s
+
+  window.__timelines['film'] = tl;
+</script>
+</body>
+</html>
