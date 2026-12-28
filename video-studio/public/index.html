@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Turn a written line or a still image into a short video with a chosen camera move.">
+<title>Reelsmith, a text and image to video studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181310'/%3E%3Cpath d='M11 8l14 8-14 8z' fill='%23ff9d42'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Reelsmith</p>
+  <p class="mode" id="mode-note">Checking the render engine</p>
+</header>
+
+<main class="studio">
+  <noscript><p class="noscript">Reelsmith needs JavaScript to make videos.</p></noscript>
+
+  <form class="controls" id="form" novalidate>
+    <h1>Forge a shot from a line or a still</h1>
+
+    <div class="field">
+      <span class="field-label" id="image-label">Starting image <small>optional</small></span>
+      <div class="drop" id="drop">
+        <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <button type="button" class="drop-pick" id="pick" aria-describedby="image-help">
+          <strong>Choose an image</strong>
+          <span id="image-help">or drop it here. PNG, JPEG or WebP, up to 10 MB.</span>
+        </button>
+        <div class="preview" id="preview" hidden>
+          <img id="preview-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Preview of your starting image">
+          <div class="preview-meta">
+            <span id="preview-name" dir="auto"></span>
+            <button type="button" class="btn ghost" id="remove">Remove image</button>
+          </div>
+        </div>
+      </div>
+      <p class="problem" id="image-error" role="alert" hidden></p>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="prompt">Prompt</label>
+      <textarea id="prompt" name="prompt" rows="4" dir="auto" maxlength="1000"
+        placeholder="A night market after rain, lanterns swaying over wet stone"></textarea>
+      <p class="problem" id="prompt-error" role="alert" hidden></p>
+    </div>
+
+    <div class="pair">
+      <fieldset class="field">
+        <legend class="field-label">Aspect ratio</legend>
+        <div class="segments">
+          <label><input type="radio" name="aspect" value="16:9" checked><span><i class="shape wide" aria-hidden="true"></i>16:9</span></label>
+          <label><input type="radio" name="aspect" value="9:16"><span><i class="shape tall" aria-hidden="true"></i>9:16</span></label>
+          <label><input type="radio" name="aspect" value="1:1"><span><i class="shape square" aria-hidden="true"></i>1:1</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="field">
+        <legend class="field-label">Duration</legend>
+        <div class="segments">
+          <label><input type="radio" name="duration" value="5" checked><span>5s</span></label>
+          <label><input type="radio" name="duration" value="10"><span>10s</span></label>
+        </div>
+      </fieldset>
+    </div>
+
+    <p class="hint" id="aspect-hint" hidden>With a starting image, the AI video keeps the shape of your image.</p>
+
+    <fieldset class="field">
+      <legend class="field-label">Camera motion</legend>
+      <div class="segments motions">
+        <label><input type="radio" name="motion" value="push-in" checked><span>Push in</span></label>
+        <label><input type="radio" name="motion" value="pull-out"><span>Pull out</span></label>
+        <label><input type="radio" name="motion" value="pan-left"><span>Pan left</span></label>
+        <label><input type="radio" name="motion" value="pan-right"><span>Pan right</span></label>
+        <label><input type="radio" name="motion" value="tilt-up"><span>Tilt up</span></label>
+        <label><input type="radio" name="motion" value="orbit"><span>Orbit</span></label>
+        <label><input type="radio" name="motion" value="handheld"><span>Handheld</span></label>
+        <label><input type="radio" name="motion" value="locked"><span>Locked off</span></label>
+      </div>
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit" class="btn primary" id="generate">Generate video</button>
+      <button type="button" class="btn ghost" id="cancel" hidden>Cancel</button>
+    </div>
+  </form>
+
+  <section class="viewer" aria-labelledby="viewer-title">
+    <h2 id="viewer-title" class="visually-hidden">Result</h2>
+    <div class="stage">
+      <div class="gate" id="gate" data-aspect="16:9" data-state="idle">
+        <div class="pane idle" id="pane-idle">
+          <p class="pane-title">The screen is dark</p>
+          <p>Add a prompt or a still, then generate.</p>
+        </div>
+        <canvas id="canvas" class="pane" hidden aria-label="Demo preview being rendered" role="img"></canvas>
+        <div class="pane working" id="pane-working" hidden>
+          <p class="pane-title" id="working-title">Rendering</p>
+        </div>
+        <video id="video" class="pane" controls playsinline loop hidden></video>
+        <div class="pane failed" id="pane-error" hidden role="alert">
+          <p class="pane-title">That take did not finish</p>
+          <p id="error-text" dir="auto"></p>
+          <button type="button" class="btn ghost" id="retry">Try again</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <progress id="progress" max="1" value="0" hidden aria-label="Generation progress"></progress>
+      <p id="status" role="status" aria-live="polite">Ready.</p>
+      <p class="demo-label" id="demo-label" hidden>Demo preview, animated in your browser. This is not AI generation.</p>
+      <a class="btn ghost" id="download" hidden>Download video</a>
+    </div>
+  </section>
+</main>
+</body>
+</html>
