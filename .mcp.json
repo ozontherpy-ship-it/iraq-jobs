@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "0dtebot": {
+      "type": "http",
+      "url": "https://mcp.0dtebot.com/mcp"
+    }
+  }
+}
